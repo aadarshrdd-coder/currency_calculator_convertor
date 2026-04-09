@@ -1,71 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multi-Tool Hub</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Currency Converter & Calculator</title>
+    <link rel="stylesheet" href="index.css">
 </head>
+
 <body>
 
-<div class="app-container">
-    <header>
-        <h2>Toolbox</h2>
-        <button id="theme-toggle" class="tab-btn" style="flex:none; width:40px;">
-            <i class="fas fa-moon"></i>
-        </button>
-    </header>
+    <div id="main-container">
+        <header id="app-header"></header>
 
-    <div class="tabs">
-        <button class="tab-btn active" data-tab="calc">Calculator</button>
-        <button class="tab-btn" data-tab="conv">Currency</button>
+        <main id="app-content">
+            <div id="converter-wrapper"></div>
+            <div id="calculator-wrapper"></div>
+        </main>
     </div>
 
-    <div id="calc" class="tab-content active">
-        <input type="text" id="calc-display" readonly placeholder="0">
-        <div class="calc-grid">
-            <button onclick="clearCalc()" class="btn-op">C</button>
-            <button onclick="backspace()" class="btn-op"><i class="fas fa-backspace"></i></button>
-            <button onclick="appendToCalc('/')" class="btn-op">÷</button>
-            <button onclick="appendToCalc('*')" class="btn-op">×</button>
-            
-            <button onclick="appendToCalc('7')">7</button>
-            <button onclick="appendToCalc('8')">8</button>
-            <button onclick="appendToCalc('9')">9</button>
-            <button onclick="appendToCalc('-')" class="btn-op">-</button>
-            
-            <button onclick="appendToCalc('4')">4</button>
-            <button onclick="appendToCalc('5')">5</button>
-            <button onclick="appendToCalc('6')">6</button>
-            <button onclick="appendToCalc('+')" class="btn-op">+</button>
-            
-            <button onclick="appendToCalc('1')">1</button>
-            <button onclick="appendToCalc('2')">2</button>
-            <button onclick="appendToCalc('3')">3</button>
-            <button id="equal-btn" onclick="calculateResult()">=</button>
-            
-            <button onclick="appendToCalc('0')" class="btn-zero">0</button>
-            <button onclick="appendToCalc('.')">.</button>
-        </div>
-    </div>
-
-    <div id="conv" class="tab-content">
-        <div class="input-group">
-            <input type="number" id="amount-input" placeholder="Enter amount..." min="0">
-            <div class="conversion-row">
-                <select id="from-currency"></select>
-                <span><i class="fas fa-exchange-alt"></i></span>
-                <select id="to-currency"></select>
-            </div>
-            <button class="main-btn" id="convert-btn">Convert</button>
-        </div>
-        <div id="conv-result" class="result-box hidden"></div>
-    </div>
-</div>
-
-<div id="notification" class="notification hidden"></div>
-
-<script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
+
 </html>

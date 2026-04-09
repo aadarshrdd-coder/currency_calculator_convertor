@@ -1,125 +1,156 @@
-const API_URL = "https://api.allorigins.win/raw?url=https://www.freetestapi.com/api/v1/currencies";
-let currenciesData = [];
+const API_URL = "https://open.er-api.com/v6/latest/USD";
 
+const converterWrapper = document.getElementById('converter-wrapper');
+const calculatorWrapper = document.getElementById('calculator-wrapper');
 
-document.addEventListener('DOMContentLoaded', () => {
-    fetchCurrencies();
-    setupEventListeners();
-});
+let currencies = {};
+let calcValue = "";
 
-async function fetchCurrencies() {
-    try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error("Network response was not ok");
-        currenciesData = await response.json();
-        populateDropdowns(currenciesData);
-        showNotification("Currency rates updated!", "success");
-    } catch (error) {
-        showNotification("Failed to load currency data.", "error");
-        console.error("Fetch error:", error);
-    }
+initApp();
+
+function initApp() {
+    const header = document.getElementById('app-header');
+    header.appendChild(createElement("h1", "Currency Converter & Calculator"));
+
+    initConverter();
+    initCalculator();
 }
 
-function populateDropdowns(data) {
-    const fromSelect = document.getElementById('from-currency');
-    const toSelect = document.getElementById('to-currency');
-    
-    const options = data.map(curr => 
-        `<option value="${curr.code}">${curr.code} - ${curr.name}</option>`
-    ).join('');
 
-    fromSelect.innerHTML = options;
-    toSelect.innerHTML = options;
-    
-    
-    fromSelect.value = "USD";
-    toSelect.value = "EUR";
-}
-function setupEventListeners() {
-    
-    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById(btn.dataset.tab).classList.add('active');
-        });
-    });
+function initConverter() {
+    const sectionTitle = createElement("h2", "Currency Converter");
 
+    const from = createSelect("From Currency:");
+    const to = createSelect("To Currency:");
 
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-        const body = document.documentElement;
-        const icon = document.querySelector('#theme-toggle i');
-        if (body.getAttribute('data-theme') === 'dark') {
-            body.removeAttribute('data-theme');
-            icon.className = 'fas fa-moon';
-        } else {
-            body.setAttribute('data-theme', 'dark');
-            icon.className = 'fas fa-sun';
+    const amountInput = document.createElement('input');
+    amountInput.type = "number";
+    amountInput.placeholder = "Amount";
+
+    const convertBtn = createElement("button", "Convert");
+
+    const resultPara = document.createElement('p');
+    resultPara.style.textAlign = "center";
+
+    function convertCurrency() {
+        const amount = parseFloat(amountInput.value);
+        const fromRate = currencies[from.select.value];
+        const toRate = currencies[to.select.value];
+
+        if (!amount || !fromRate || !toRate) {
+            resultPara.textContent = "Enter valid data!";
+            return;
         }
+
+        const result = amount * (toRate / fromRate);
+        resultPara.textContent = "Converted Amount: " + result.toFixed(2);
+    }
+
+    convertBtn.addEventListener("click", convertCurrency);
+    from.select.addEventListener("change", convertCurrency);
+    to.select.addEventListener("change", convertCurrency);
+
+    converterWrapper.append(
+        sectionTitle,
+        from.label,
+        from.select,
+        to.label,
+        to.select,
+        amountInput,
+        convertBtn,
+        resultPara
+    );
+
+    fetchRates(from.select, to.select).then(() => {
+        amountInput.value = 1;
+        convertCurrency();
+    });
+}
+
+
+async function fetchRates(sel1, sel2) {
+    try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        console.log("API Data:", data);
+
+
+        currencies = data.rates;
+
+        Object.keys(currencies).forEach(code => {
+            const opt1 = new Option(code, code);
+            const opt2 = new Option(code, code);
+
+
+            if (code === "USD") opt1.selected = true;
+            if (code === "INR") opt2.selected = true;
+
+            sel1.add(opt1);
+            sel2.add(opt2);
+        });
+
+    } catch (err) {
+        console.error("API Error:", err);
+    }
+}
+
+
+function createElement(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+}
+
+function createSelect(labelText) {
+    const label = createElement("label", labelText);
+    const select = document.createElement("select");
+    return {
+        label,
+        select
+    };
+}
+
+
+function initCalculator() {
+    const sectionTitle = createElement("h2", "Calculator");
+
+    const display = document.createElement('div');
+    display.id = "calc-display";
+    display.textContent = "0";
+
+    const grid = document.createElement('div');
+    grid.className = "calc-grid";
+
+    const keys = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', '*', '0', '.', 'C', '/', '='];
+
+    keys.forEach(key => {
+        const btn = createElement("button", key);
+
+        if (['+', '-', '*', '/'].includes(key)) btn.className = "btn-operator";
+        if (key === 'C') btn.className = "btn-clear";
+        if (key === '=') btn.className = "btn-equal";
+
+        btn.addEventListener('click', () => handleCalc(key, display));
+
+        grid.appendChild(btn);
     });
 
-
-    document.getElementById('convert-btn').addEventListener('click', performConversion);
+    calculatorWrapper.append(sectionTitle, display, grid);
 }
 
-function performConversion() {
-    const amount = parseFloat(document.getElementById('amount-input').value);
-    const fromCode = document.getElementById('from-currency').value;
-    const toCode = document.getElementById('to-currency').value;
-    const resultBox = document.getElementById('conv-result');
-
-    if (isNaN(amount) || amount <= 0) {
-        showNotification("Please enter a valid amount", "error");
-        return;
+function handleCalc(key, display) {
+    if (key === 'C') {
+        calcValue = "";
+    } else if (key === '=') {
+        try {
+            calcValue = eval(calcValue).toString();
+        } catch {
+            calcValue = "Error";
+        }
+    } else {
+        calcValue += key;
     }
 
-    const fromCurr = currenciesData.find(c => c.code === fromCode);
-    const toCurr = currenciesData.find(c => c.code === toCode);
-
-    if (fromCurr && toCurr) {
-        
-        const result = amount * (toCurr.exchange_rate / fromCurr.exchange_rate);
-        resultBox.innerHTML = `${amount} ${fromCurr.symbol} = ${result.toFixed(2)} ${toCurr.symbol}`;
-        resultBox.classList.remove('hidden');
-    }
-}
-
-
-const calcDisplay = document.getElementById('calc-display');
-
-function appendToCalc(value) {
-    calcDisplay.value += value;
-}
-
-function clearCalc() {
-    calcDisplay.value = "";
-}
-
-function backspace() {
-    calcDisplay.value = calcDisplay.value.slice(0, -1);
-}
-
-function calculateResult() {
-    try {
-        if (calcDisplay.value === "") return;
-        
-        const result = eval(calcDisplay.value);
-        calcDisplay.value = Number.isInteger(result) ? result : result.toFixed(4);
-    } catch (err) {
-        showNotification("Invalid math expression", "error");
-        calcDisplay.value = "";
-    }
-}
-
-
-function showNotification(message, type) {
-    const notif = document.getElementById('notification');
-    notif.textContent = message;
-    notif.className = `notification ${type}`;
-    notif.classList.remove('hidden');
-
-    setTimeout(() => {
-        notif.classList.add('hidden');
-    }, 3000);
+    display.textContent = calcValue || "0";
 }
